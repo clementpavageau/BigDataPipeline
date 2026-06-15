@@ -1,0 +1,17 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: bank
+    ports:
+      - "5432:5432"
+
+  spark:
+    image: apache/spark:3.5.1
+    container_name: spark
+    ports:
+      - "18080:8080"
