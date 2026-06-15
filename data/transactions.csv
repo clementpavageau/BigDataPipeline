@@ -1,0 +1,6 @@
+id_transaction,date,montant,type
+1,2025-06-01,250.50,paiement
+2,2025-06-01,1200.00,virement
+3,2025-06-02,80.00,retrait
+4,2025-06-02,550.00,paiement
+5,2025-06-03,3500.00,virement
