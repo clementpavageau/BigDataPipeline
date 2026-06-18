@@ -1,5 +1,8 @@
 services:
 
+  # -------------------------
+  # PostgreSQL du projet
+  # -------------------------
   postgres:
     image: postgres:16
     container_name: postgres
@@ -10,6 +13,9 @@ services:
     ports:
       - "5432:5432"
 
+  # -------------------------
+  # Spark
+  # -------------------------
   spark:
     image: apache/spark:3.5.1
     container_name: spark
@@ -21,6 +27,9 @@ services:
     volumes:
       - ./spark:/opt/spark/work-dir
 
+  # -------------------------
+  # Hadoop NameNode
+  # -------------------------
   namenode:
     image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
     container_name: namenode
@@ -33,6 +42,9 @@ services:
     volumes:
       - namenode:/hadoop/dfs/name
 
+  # -------------------------
+  # Hadoop DataNode
+  # -------------------------
   datanode:
     image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
     container_name: datanode
@@ -44,29 +56,85 @@ services:
     volumes:
       - datanode:/hadoop/dfs/data
 
+  # -------------------------
+  # PostgreSQL Airflow
+  # -------------------------
+  airflow-postgres:
+    image: postgres:16
+    container_name: airflow-postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    ports:
+      - "5433:5432"
+
+  # -------------------------
+  # Redis
+  # -------------------------
+  redis:
+    image: redis:7
+    container_name: redis
+    ports:
+      - "6379:6379"
+
+  # -------------------------
+  # Airflow Init
+  # -------------------------
+  airflow-init:
+    image: apache/airflow:2.8.1
+    container_name: airflow-init
+    depends_on:
+      - airflow-postgres
+      - redis
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-postgres/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    command: >
+      bash -c "
+      airflow db init &&
+      airflow users create
+      --username admin
+      --password admin
+      --firstname Clement
+      --lastname Pavageau
+      --role Admin
+      --email admin@example.com
+      "
+
+  # -------------------------
+  # Airflow Webserver
+  # -------------------------
   airflow-webserver:
     image: apache/airflow:2.8.1
     container_name: airflow-webserver
     restart: always
-    command: webserver
     depends_on:
-      - postgres
+      - airflow-init
     environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-postgres/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    command: webserver
     ports:
       - "8082:8080"
     volumes:
       - ./airflow/dags:/opt/airflow/dags
 
+  # -------------------------
+  # Airflow Scheduler
+  # -------------------------
   airflow-scheduler:
     image: apache/airflow:2.8.1
     container_name: airflow-scheduler
     restart: always
-    command: scheduler
     depends_on:
       - airflow-webserver
     environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-postgres/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    command: scheduler
     volumes:
       - ./airflow/dags:/opt/airflow/dags
 
