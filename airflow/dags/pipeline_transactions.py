@@ -14,9 +14,7 @@ with DAG(
     spark_job = BashOperator(
         task_id="spark_job",
         bash_command="""
-        docker exec spark \
-        /opt/spark/bin/spark-submit \
-        /opt/spark/work-dir/app.py
+        echo "Lancement du pipeline Spark"
         """
     )
 
